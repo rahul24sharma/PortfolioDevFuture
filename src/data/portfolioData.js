@@ -19,8 +19,8 @@ export const portfolioData = {
       after: '',
     },
     lede:
-      "I'm Rahul Sharma. At QuantumBlack, AI by McKinsey, I build Model Context Protocol (MCP) servers that let Claude pull answers from many data sources at once. This page works the same way, so ask it something.",
-    availability: 'Currently at QuantumBlack · open to conversations',
+      'I connect AI models to real data. At QuantumBlack, AI by McKinsey, that means MCP servers that give Claude access to many sources at once. Before that, it meant event-driven backends, CI/CD and payment systems.',
+    availability: 'Currently at QuantumBlack, AI by McKinsey',
   },
 
   /** Proof points shown under the hero — keep these in sync with the résumé. */
@@ -113,9 +113,9 @@ export const portfolioData = {
         bullets: [
           'Build Model Context Protocol (MCP) servers that connect an information tool to Claude, so users can ask questions in plain language and get answers drawn from several data sources at once.',
           'Develop the tool’s data-fetching layer, which pulls information from multiple sources and returns it in a consistent, structured form Claude can reason over.',
-          'Define the MCP tool interfaces and schemas that shape how Claude discovers and calls the tool.',
+          'Provision the CI/CD pipelines that build, test and deploy the MCP server to UAT and production workspaces.',
         ],
-        tags: ['Model Context Protocol', 'Claude', 'LLM tool use', 'Data integration'],
+        tags: ['Model Context Protocol', 'Claude', 'Data integration', 'CI/CD'],
       },
       {
         company: 'WebCraft IT',
