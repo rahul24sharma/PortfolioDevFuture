@@ -1,6 +1,6 @@
 # Rahul Sharma — Portfolio
 
-Single-page portfolio: React + Vite, with one lightweight three.js hero scene (desktop only, loaded after idle). All copy lives in one file so you can update content without touching components.
+Single-page portfolio built with React + Vite. The hero is an interactive "MCP console": visitors ask a question and watch the page call tools that answer from Rahul's résumé data (scripted, no live model). All copy lives in `src/data/portfolioData.js`; the console's questions and tool calls live in `src/data/consoleScript.js`.
 
 ## Quick start
 
@@ -26,7 +26,8 @@ Open the URL Vite prints (usually `http://localhost:5173`).
 | --- | --- |
 | `src/data/portfolioData.js` | Site copy, links, projects, contact, status repo |
 | `src/App.jsx` | Page structure and sections |
-| `src/components/` | Header, hero visual (SVG + three.js), contact form, command palette |
+| `src/data/consoleScript.js` | Console questions, keywords, tool calls and answers (built from `portfolioData`) |
+| `src/components/` | Header, hero console, contact form, command palette |
 | `src/index.css` | Brand tokens: colors, gradient, fonts (light + dark) |
 | `api/contact.js` | Vercel function that emails contact-form messages via Resend |
 | `public/` | Favicon, social image, project screenshots (WebP), résumé PDF |
