@@ -16,7 +16,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { TOOL_DEFS, runTool, validateInput } from './_tools.js'
 
-export const MODEL = 'claude-opus-5-5'
+export const MODEL = 'claude-haiku-5-5'
 const MAX_ITERATIONS = 4
 const MAX_QUESTION = 300
 const MAX_HISTORY = 3
@@ -92,8 +92,6 @@ export async function answer(client, question, history, send) {
     const stream = client.beta.messages.stream({
       model: MODEL,
       max_tokens: 4000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default', // if a safety classifier declines, the API retries on a suitable fallback model
       output_config: { effort: 'low' }, // short factual answers from a handful of tools
       cache_control: { type: 'ephemeral' }, // system prompt + tools are identical on every request
       system: SYSTEM,
