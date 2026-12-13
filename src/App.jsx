@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { ContactForm } from './components/ContactForm'
 import { Header } from './components/Header'
-import { HeroVisual } from './components/HeroVisual'
+import { Console } from './components/Console'
 import { IconArrowRight, IconArrowUpRight, IconDownload, IconGithub, IconLinkedIn } from './components/Icons'
 import { portfolioData as D } from './data/portfolioData'
 import { useReveal } from './hooks/useReveal'
@@ -70,7 +70,7 @@ function Hero() {
             {h.availability}
           </p>
         </div>
-        <HeroVisual />
+        <Console />
       </div>
 
       <div className="container">
@@ -304,7 +304,7 @@ export default function App() {
             © {new Date().getFullYear()} {D.name}
           </p>
           <p className="site-footer__hint">
-            Built with React &amp; three.js · Press <kbd>⌘</kbd> <kbd>K</kbd> to navigate
+            Built with React · Press <kbd>⌘</kbd> <kbd>K</kbd> to navigate
           </p>
         </div>
       </footer>

@@ -14,12 +14,12 @@ export const portfolioData = {
     eyebrow: 'Software Engineer · QuantumBlack, AI by McKinsey',
     /** Rendered as: before + <gradient>highlight</gradient> + after */
     headline: {
-      before: 'I build the systems that let ',
-      highlight: 'AI work with real data',
-      after: '.',
+      before: 'Don’t read about my work. ',
+      highlight: 'Query it.',
+      after: '',
     },
     lede:
-      "I'm Rahul Sharma. At QuantumBlack, AI by McKinsey, I build Model Context Protocol (MCP) servers that connect Claude to information from many sources at once. Before that, I shipped Java, TypeScript and Python systems handling tens of thousands of daily transactions.",
+      "I'm Rahul Sharma. At QuantumBlack, AI by McKinsey, I build Model Context Protocol (MCP) servers that let Claude pull answers from many data sources at once. This page works the same way, so ask it something.",
     availability: 'Currently at QuantumBlack · open to conversations',
   },
 
@@ -32,7 +32,7 @@ export const portfolioData = {
   ],
 
   work: {
-    eyebrow: 'Selected work',
+    eyebrow: 'resource://projects',
     title: 'Things I’ve built',
     lede: 'Production-minded side projects across payments, AI and cloud infrastructure.',
     featured: [
@@ -101,7 +101,7 @@ export const portfolioData = {
   },
 
   experience: {
-    eyebrow: 'Experience',
+    eyebrow: 'resource://experience',
     title: 'Where I’ve worked',
     roles: [
       {
@@ -158,7 +158,7 @@ export const portfolioData = {
   },
 
   approach: {
-    eyebrow: 'Approach',
+    eyebrow: 'resource://approach',
     title: 'What I do, and how',
     capabilities: [
       {
@@ -198,7 +198,7 @@ export const portfolioData = {
   },
 
   contact: {
-    eyebrow: 'Contact',
+    eyebrow: 'tool://contact.send_message',
     title: 'Let’s talk',
     lede: 'Roles, collaborations, or AI integration and distributed systems in general. Send a note and I’ll get back to you.',
   },
