@@ -36,7 +36,7 @@ Open the URL Vite prints (usually `http://localhost:5173`).
 ## Before you ship
 
 1. **Contact form** — in Vercel → Project → Settings → Environment Variables, set `RESEND_API_KEY` and `CONTACT_TO_EMAIL` (see `.env.example`). Until a domain is verified in Resend, the default sender can only deliver to your Resend account's email; set `CONTACT_FROM_EMAIL` once you verify one.
-2. **Live console** — set `ANTHROPIC_API_KEY` (create it in the Claude Console, and set a monthly spend limit on its workspace, since the endpoint is public). Without it the console uses its scripted answers. The opening answer is always pre-written, so page views alone cost nothing; each visitor question is one short Claude call with a few tool rounds, rate-limited per IP.
+2. **Live console (optional)** — the console is a scripted demo by default and needs no key. To have Claude answer visitor questions instead, set `ANTHROPIC_API_KEY` (from the Claude Console, with a monthly spend limit on its workspace, since the endpoint is public) and `VITE_LIVE_CONSOLE=true`, then redeploy. If the live endpoint fails, the console falls back to the scripted answers.
 3. **Social previews** — once the production domain is final, make `og:image` / `twitter:image` in `index.html` absolute (`https://your-domain/og-image.png`) and add `og:url` + `<link rel="canonical">`.
 4. **Project images** — add 1200px-wide WebP files to `public/images/` and set `imageWidth` / `imageHeight` in `portfolioData.js` (prevents layout shift).
 
