@@ -42,7 +42,7 @@ export const SCRIPTS = [
         result: pick(current, ['role', 'company', 'period', 'tags']),
       },
     ],
-    answer: `Rahul is a ${current.role} at ${current.company}. He builds Model Context Protocol (MCP) servers that connect Claude to a tool pulling information from several data sources at once, so people can ask questions in plain language and get answers grounded in real data. Kind of like this page.`,
+    answer: `Rahul is a ${current.role} at ${current.company}, in ${current.parent}, the firm’s AI arm. He builds Model Context Protocol (MCP) servers that connect Claude to a tool pulling information from several data sources at once, so people can ask questions in plain language and get answers grounded in real data. Kind of like this page.`,
     blocks: [{ type: 'role', role: current }],
   },
   {

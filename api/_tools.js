@@ -98,7 +98,9 @@ export function runTool(name, input = {}) {
     case 'resume_get_role': {
       let roles = D.experience.roles
       if (input.current) roles = roles.filter((r) => r.current)
-      if (input.company) roles = roles.filter((r) => r.company.toLowerCase().includes(input.company.toLowerCase()))
+      if (input.company) roles = roles.filter((r) =>
+          `${r.company} ${r.parent}`.toLowerCase().includes(input.company.toLowerCase()),
+        )
       return { result: roles, block: roles[0] ? { type: 'role', role: roles[0] } : null }
     }
     case 'resume_list_roles':
