@@ -1,35 +1,26 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 
 const STORAGE_THEME = 'portfolio-theme'
-const STORAGE_SIMPLE = 'portfolio-simple'
+const THEME_COLOR = { dark: '#050506', light: '#ffffff' }
 
 /** @typedef {'system' | 'light' | 'dark'} ThemeMode */
 
 const AppPreferencesContext = createContext(null)
 
+function readStoredTheme() {
+  try {
+    const v = localStorage.getItem(STORAGE_THEME)
+    if (v === 'light' || v === 'dark' || v === 'system') return v
+  } catch {
+    /* ignore */
+  }
+  return 'system'
+}
+
 export function AppPreferencesProvider({ children }) {
-  const [themeMode, setThemeModeState] = useState(() => {
-    try {
-      const v = localStorage.getItem(STORAGE_THEME)
-      if (v === 'light' || v === 'dark' || v === 'system') return v
-    } catch {
-      /* ignore */
-    }
-    return 'system'
-  })
-
-  const [simpleMode, setSimpleModeState] = useState(() => {
-    try {
-      return localStorage.getItem(STORAGE_SIMPLE) === '1'
-    } catch {
-      return false
-    }
-  })
-
-  const [systemPrefersDark, setSystemPrefersDark] = useState(() =>
-    typeof window !== 'undefined'
-      ? window.matchMedia('(prefers-color-scheme: dark)').matches
-      : true,
+  const [themeMode, setThemeModeState] = useState(readStoredTheme)
+  const [systemPrefersDark, setSystemPrefersDark] = useState(
+    () => window.matchMedia('(prefers-color-scheme: dark)').matches,
   )
 
   useEffect(() => {
@@ -39,29 +30,13 @@ export function AppPreferencesProvider({ children }) {
     return () => mq.removeEventListener('change', fn)
   }, [])
 
-  const resolvedTheme = useMemo(() => {
-    if (themeMode === 'light') return 'light'
-    if (themeMode === 'dark') return 'dark'
-    return systemPrefersDark ? 'dark' : 'light'
-  }, [themeMode, systemPrefersDark])
+  const resolvedTheme =
+    themeMode === 'system' ? (systemPrefersDark ? 'dark' : 'light') : themeMode
 
   useEffect(() => {
     document.documentElement.dataset.theme = resolvedTheme
-    const meta = document.querySelector('meta[name="theme-color"]')
-    if (meta) {
-      meta.setAttribute('content', resolvedTheme === 'light' ? '#f1f5f9' : '#020617')
-    }
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[resolvedTheme])
   }, [resolvedTheme])
-
-  useEffect(() => {
-    if (simpleMode) document.body.classList.add('simple-mode')
-    else document.body.classList.remove('simple-mode')
-    try {
-      localStorage.setItem(STORAGE_SIMPLE, simpleMode ? '1' : '0')
-    } catch {
-      /* ignore */
-    }
-  }, [simpleMode])
 
   const setThemeMode = useCallback((mode) => {
     setThemeModeState(mode)
@@ -72,37 +47,14 @@ export function AppPreferencesProvider({ children }) {
     }
   }, [])
 
-  const setSimpleMode = useCallback((v) => {
-    setSimpleModeState((prev) => (typeof v === 'function' ? v(prev) : Boolean(v)))
-  }, [])
-
-  const toggleSimpleMode = useCallback(() => {
-    setSimpleModeState((s) => !s)
-  }, [])
-
-  const cycleTheme = useCallback(() => {
-    setThemeModeState((prev) => {
-      const next = prev === 'system' ? 'light' : prev === 'light' ? 'dark' : 'system'
-      try {
-        localStorage.setItem(STORAGE_THEME, next)
-      } catch {
-        /* ignore */
-      }
-      return next
-    })
-  }, [])
+  /** Toggle between light and dark, starting from whatever is showing now. */
+  const toggleTheme = useCallback(() => {
+    setThemeMode(resolvedTheme === 'dark' ? 'light' : 'dark')
+  }, [resolvedTheme, setThemeMode])
 
   const value = useMemo(
-    () => ({
-      themeMode,
-      setThemeMode,
-      resolvedTheme,
-      cycleTheme,
-      simpleMode,
-      setSimpleMode,
-      toggleSimpleMode,
-    }),
-    [themeMode, setThemeMode, resolvedTheme, cycleTheme, simpleMode, setSimpleMode, toggleSimpleMode],
+    () => ({ themeMode, setThemeMode, resolvedTheme, toggleTheme }),
+    [themeMode, setThemeMode, resolvedTheme, toggleTheme],
   )
 
   return <AppPreferencesContext.Provider value={value}>{children}</AppPreferencesContext.Provider>
