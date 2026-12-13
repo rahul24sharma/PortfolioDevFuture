@@ -15,8 +15,7 @@ function formatArgs(args) {
     .join(', ')
 }
 
-function countOf(result) {
-  const n = Array.isArray(result) ? result.length : 1
+function countOf(n = 1) {
   return `${n} ${n === 1 ? 'result' : 'results'}`
 }
 
@@ -119,46 +118,50 @@ function Block({ block }) {
 
 /* ——— One question → tool calls → answer ———————————————————————— */
 
+/** API tool names use "_" (resume_get_role); show them MCP-style (resume.get_role). */
+const displayName = (name) => (name.includes('.') ? name : name.replace('_', '.'))
+
 function Turn({ turn }) {
-  const { prompt, script, phase, callsDone, chars } = turn
-  const visibleCalls = script.calls.slice(0, Math.min(script.calls.length, callsDone + 1))
+  const { prompt, calls, answer, phase, blocks, note } = turn
   return (
     <div className="turn">
       <p className="turn__user">
         <span className="visually-hidden">You asked: </span>
         {prompt}
       </p>
-      <ol className="turn__calls" aria-label="Tool calls">
-        {visibleCalls.map((c, i) => {
-          const done = i < callsDone
-          return (
-            <li key={c.tool} className={`call ${done ? 'call--done' : ''}`}>
+      {calls.length ? (
+        <ol className="turn__calls" aria-label="Tool calls">
+          {calls.map((c) => (
+            <li key={c.id} className={`call ${c.done ? 'call--done' : ''} ${c.error ? 'call--error' : ''}`}>
               <span className="call__icon" aria-hidden>
-                {done ? '✓' : ''}
+                {c.done ? (c.error ? '!' : '✓') : ''}
               </span>
               <code className="call__sig">
-                <span className="call__tool">{c.tool}</span>({formatArgs(c.args)})
+                <span className="call__tool">{displayName(c.name)}</span>({formatArgs(c.input || {})})
               </code>
-              <span className="call__meta">{done ? countOf(c.result) : 'calling…'}</span>
-              {done ? (
+              <span className="call__meta">{c.done ? (c.error ? 'error' : countOf(c.count)) : 'calling…'}</span>
+              {c.done && c.result !== undefined ? (
                 <details className="call__result">
                   <summary>result</summary>
                   <pre>{JSON.stringify(c.result, null, 2)}</pre>
                 </details>
               ) : null}
             </li>
-          )
-        })}
-      </ol>
-      {phase !== 'calling' ? (
+          ))}
+        </ol>
+      ) : phase === 'calling' ? (
+        <p className="turn__thinking">Thinking…</p>
+      ) : null}
+      {answer ? (
         <p className="turn__answer">
-          {script.answer.slice(0, chars)}
+          {answer}
           {phase === 'answering' ? <span className="turn__caret" aria-hidden /> : null}
         </p>
       ) : null}
-      {phase === 'done' && script.blocks.length ? (
+      {note ? <p className="turn__note">{note}</p> : null}
+      {phase === 'done' && blocks.length ? (
         <div className="turn__blocks">
-          {script.blocks.map((b, i) => (
+          {blocks.map((b, i) => (
             <Block key={i} block={b} />
           ))}
         </div>
@@ -169,13 +172,25 @@ function Turn({ turn }) {
 
 /* ——— Console ——————————————————————————————————————————————————— */
 
+class LiveUnavailable extends Error {
+  constructor(status, message) {
+    super(message)
+    this.status = status
+  }
+}
+
 export function Console() {
   const [turns, setTurns] = useState([])
   const [busy, setBusy] = useState(false)
   const [question, setQuestion] = useState('')
+  /** null = not tried yet, true = working, false = unavailable (use the script) */
+  const [live, setLive] = useState(null)
+  const liveRef = useRef(true)
   const timers = useRef(new Set())
   const bodyRef = useRef(null)
   const nextId = useRef(0)
+  const turnsRef = useRef(turns)
+  turnsRef.current = turns
 
   const later = useCallback((fn, ms) => {
     const t = window.setTimeout(() => {
@@ -193,44 +208,161 @@ export function Console() {
     }
   }, [])
 
-  const run = useCallback(
-    (prompt, script) => {
-      const id = nextId.current++
-      const update = (patch) => setTurns((ts) => ts.map((t) => (t.id === id ? { ...t, ...patch } : t)))
+  const addTurn = useCallback((prompt, extra = {}) => {
+    const id = nextId.current++
+    setTurns((ts) => [...ts, { id, prompt, calls: [], answer: '', phase: 'calling', blocks: [], note: '', ...extra }])
+    const update = (fn) => setTurns((ts) => ts.map((t) => (t.id === id ? { ...t, ...fn(t) } : t)))
+    return update
+  }, [])
 
-      if (prefersReducedMotion()) {
-        setTurns((ts) => [
-          ...ts,
-          { id, prompt, script, phase: 'done', callsDone: script.calls.length, chars: script.answer.length },
-        ])
-        return
-      }
-
-      setBusy(true)
-      setTurns((ts) => [...ts, { id, prompt, script, phase: 'calling', callsDone: 0, chars: 0 }])
-
-      const finishCall = (i) => {
-        update({ callsDone: i + 1 })
-        if (i + 1 < script.calls.length) later(() => finishCall(i + 1), CALL_MS)
-        else later(streamAnswer, 220)
-      }
-      let chars = 0
-      const streamAnswer = () => {
-        chars = Math.min(script.answer.length, chars + CHARS_PER_TICK)
-        const done = chars >= script.answer.length
-        update({ phase: done ? 'done' : 'answering', chars })
-        if (done) setBusy(false)
-        else later(streamAnswer, TICK_MS)
-      }
-      later(() => finishCall(0), CALL_MS)
-    },
+  /** Replay a scripted answer (used for the opening question and as the offline fallback). */
+  const playScript = useCallback(
+    (update, script, note = '') =>
+      new Promise((resolve) => {
+        const calls = script.calls.map((c, i) => ({
+          id: `s${i}`,
+          name: c.tool,
+          input: c.args,
+          result: c.result,
+          count: Array.isArray(c.result) ? c.result.length : 1,
+        }))
+        if (prefersReducedMotion()) {
+          update(() => ({ calls: calls.map((c) => ({ ...c, done: true })), answer: script.answer, phase: 'done', blocks: script.blocks, note }))
+          return resolve()
+        }
+        const step = (i) => {
+          update((t) => ({
+            calls: [...t.calls.map((c) => ({ ...c, done: true })), ...(i < calls.length ? [calls[i]] : [])],
+          }))
+          if (i < calls.length) later(() => step(i + 1), CALL_MS)
+          else later(() => stream(0), 200)
+        }
+        const stream = (chars) => {
+          const n = Math.min(script.answer.length, chars + CHARS_PER_TICK)
+          const done = n >= script.answer.length
+          update(() => ({ answer: script.answer.slice(0, n), phase: done ? 'done' : 'answering', ...(done ? { blocks: script.blocks, note } : {}) }))
+          if (done) resolve()
+          else later(() => stream(n), TICK_MS)
+        }
+        step(0)
+      }),
     [later],
   )
 
-  // Start with the most useful question so the hero is never empty.
+  /** Ask Claude via /api/chat and render its real tool calls and answer as they stream in. */
+  const askLive = useCallback(async (prompt, update) => {
+    const history = turnsRef.current
+      .filter((t) => t.phase === 'done' && t.answer && !t.failed)
+      .slice(-3)
+      .map((t) => ({ q: t.prompt, a: t.answer }))
+
+    let res
+    try {
+      res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: prompt, history }),
+      })
+    } catch {
+      throw new LiveUnavailable(0, 'network')
+    }
+    const type = res.headers.get('content-type') || ''
+    if (!res.ok || !res.body || !type.includes('ndjson')) {
+      const json = await res.json().catch(() => ({}))
+      throw new LiveUnavailable(res.status, json.error)
+    }
+
+    let started = false
+    const handle = (ev) => {
+      switch (ev.type) {
+        case 'tool_call':
+          started = true
+          update((t) => ({ calls: [...t.calls, { id: ev.id, name: ev.name, input: ev.input }] }))
+          break
+        case 'tool_result':
+          update((t) => ({
+            calls: t.calls.map((c) =>
+              c.id === ev.id ? { ...c, done: true, count: ev.count, result: ev.result, error: ev.error } : c,
+            ),
+          }))
+          break
+        case 'text':
+          started = true
+          update((t) => ({ answer: t.answer + ev.delta, phase: 'answering' }))
+          break
+        case 'blocks':
+          update(() => ({ blocks: ev.blocks }))
+          break
+        case 'done':
+          update(() => ({ phase: 'done' }))
+          break
+        case 'error':
+          if (!started) throw new LiveUnavailable(502, ev.message)
+          update(() => ({ phase: 'done', note: `${ev.message} The answer may be incomplete.`, failed: true }))
+          break
+      }
+    }
+
+    const reader = res.body.getReader()
+    const decoder = new TextDecoder()
+    let buf = ''
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buf += decoder.decode(value, { stream: true })
+      let nl
+      while ((nl = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, nl).trim()
+        buf = buf.slice(nl + 1)
+        if (line) handle(JSON.parse(line))
+      }
+    }
+    update((t) => (t.phase === 'done' ? {} : { phase: 'done' }))
+  }, [])
+
+  const ask = useCallback(
+    async (prompt, script) => {
+      setBusy(true)
+      const update = addTurn(prompt)
+      try {
+        if (!liveRef.current) {
+          await playScript(update, script ?? matchScript(prompt))
+          return
+        }
+        try {
+          await askLive(prompt, update)
+          setLive(true)
+        } catch (err) {
+          if (!(err instanceof LiveUnavailable)) throw err
+          // Not deployed / not configured / network: stop trying for this visit.
+          if (err.status !== 429) {
+            liveRef.current = false
+            setLive(false)
+          }
+          update(() => ({ calls: [], answer: '', phase: 'calling' }))
+          const note =
+            err.status === 429
+              ? 'Too many live questions right now, so this is a pre-written answer from the same data.'
+              : 'Live answers are unavailable, so this is a pre-written answer from the same data.'
+          await playScript(update, script ?? matchScript(prompt), note)
+        }
+      } catch {
+        update(() => ({ phase: 'done', note: 'Something went wrong. Try again in a moment.', failed: true }))
+      } finally {
+        setBusy(false)
+      }
+    },
+    [addTurn, askLive, playScript],
+  )
+
+  // Open with a pre-written answer so the hero is never empty and page views cost nothing.
   useEffect(() => {
-    later(() => run(SCRIPTS[0].prompt, SCRIPTS[0]), 450)
-  }, [later, run])
+    const first = SCRIPTS[0]
+    later(() => {
+      const update = addTurn(first.prompt)
+      playScript(update, first)
+    }, 450)
+  }, [later, addTurn, playScript])
 
   // Keep the newest output in view — scrolls the console only, never the page.
   useEffect(() => {
@@ -238,34 +370,31 @@ export function Console() {
     if (el) el.scrollTop = el.scrollHeight
   }, [turns])
 
-  const ask = (prompt, script) => {
-    if (busy) return
-    run(prompt, script ?? matchScript(prompt))
-  }
-
   const onSubmit = (e) => {
     e.preventDefault()
     const q = question.trim()
-    if (!q) return
+    if (!q || busy) return
     setQuestion('')
     ask(q)
   }
 
-  const asked = new Set(turns.map((t) => t.script.id))
+  const asked = new Set(turns.map((t) => t.prompt))
   const suggestions = SCRIPTS.filter((s) => !s.hidden)
 
   return (
-    <div className="console" role="region" aria-label="Ask about Rahul — interactive demo">
+    <div className="console" role="region" aria-label="Ask about Rahul — answered by Claude">
       <div className="console__bar">
         <span className="console__server">
-          <span className="console__dot" aria-hidden />
+          <span className={`console__dot ${live === false ? 'console__dot--off' : ''}`} aria-hidden />
           {SERVER_NAME}
           <span className="console__sep" aria-hidden>
             ·
           </span>
           MCP server
         </span>
-        <span className="console__tools">{TOOLS.length} tools</span>
+        <span className="console__tools">
+          {live === false ? 'scripted mode' : `Claude · ${TOOLS.length} tools`}
+        </span>
       </div>
 
       <div className="console__body" ref={bodyRef} aria-live="polite">
@@ -279,8 +408,8 @@ export function Console() {
           <button
             key={s.id}
             type="button"
-            className={`chip ${asked.has(s.id) ? 'chip--asked' : ''}`}
-            onClick={() => ask(s.prompt, s)}
+            className={`chip ${asked.has(s.prompt) ? 'chip--asked' : ''}`}
+            onClick={() => !busy && ask(s.prompt, s)}
             disabled={busy}
           >
             {s.prompt}
@@ -296,16 +425,20 @@ export function Console() {
           id="console-q"
           type="text"
           autoComplete="off"
-          placeholder="Ask about his role, projects, education…"
+          placeholder="Ask anything about his work…"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          maxLength={160}
+          maxLength={300}
         />
         <button type="submit" className="console__send" disabled={busy || !question.trim()} aria-label="Ask">
           <IconArrowRight />
         </button>
       </form>
-      <p className="console__note">Scripted demo · answers come from Rahul’s résumé data, not a live model.</p>
+      <p className="console__note">
+        {live === false
+          ? 'Live answers are off right now, so these are pre-written from Rahul’s résumé data.'
+          : 'Answers by Claude, which can only see Rahul’s résumé data, through the tools shown. The first answer is pre-written.'}
+      </p>
     </div>
   )
 }

@@ -30,13 +30,15 @@ Open the URL Vite prints (usually `http://localhost:5173`).
 | `src/components/` | Header, hero console, contact form, command palette |
 | `src/index.css` | Brand tokens: colors, gradient, fonts (light + dark) |
 | `api/contact.js` | Vercel function that emails contact-form messages via Resend |
+| `api/chat.js`, `api/_tools.js` | Vercel function that answers console questions with Claude, using read-only tools over `portfolioData.js` |
 | `public/` | Favicon, social image, project screenshots (WebP), résumé PDF |
 
 ## Before you ship
 
 1. **Contact form** — in Vercel → Project → Settings → Environment Variables, set `RESEND_API_KEY` and `CONTACT_TO_EMAIL` (see `.env.example`). Until a domain is verified in Resend, the default sender can only deliver to your Resend account's email; set `CONTACT_FROM_EMAIL` once you verify one.
-2. **Social previews** — once the production domain is final, make `og:image` / `twitter:image` in `index.html` absolute (`https://your-domain/og-image.png`) and add `og:url` + `<link rel="canonical">`.
-3. **Project images** — add 1200px-wide WebP files to `public/images/` and set `imageWidth` / `imageHeight` in `portfolioData.js` (prevents layout shift).
+2. **Live console** — set `ANTHROPIC_API_KEY` (create it in the Claude Console, and set a monthly spend limit on its workspace, since the endpoint is public). Without it the console uses its scripted answers. The opening answer is always pre-written, so page views alone cost nothing; each visitor question is one short Claude call with a few tool rounds, rate-limited per IP.
+3. **Social previews** — once the production domain is final, make `og:image` / `twitter:image` in `index.html` absolute (`https://your-domain/og-image.png`) and add `og:url` + `<link rel="canonical">`.
+4. **Project images** — add 1200px-wide WebP files to `public/images/` and set `imageWidth` / `imageHeight` in `portfolioData.js` (prevents layout shift).
 
 ## Deploy
 
@@ -49,7 +51,7 @@ Build output is static files in `dist/`.
 3. Vercel should detect **Vite**. Confirm:
    - **Build Command:** `npm run build`
    - **Output Directory:** `dist`
-4. Add the contact-form environment variables above (the rest of the site needs none).
+4. Add the environment variables above (the site works without them; the form and live console need them).
 5. Click **Deploy**.
 
 `vercel.json` sets the Vite framework, build/output, and SPA **rewrites** so deep links fall back to `index.html`. The `.vercel` folder (from `npx vercel link`) is gitignored.
