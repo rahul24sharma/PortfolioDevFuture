@@ -6,12 +6,12 @@
 export const portfolioData = {
   name: 'Rahul Sharma',
   initials: 'RS',
-  siteTitle: 'Rahul Sharma — Software Engineer, AI Integration',
+  siteTitle: 'Rahul Sharma — Software Engineer at McKinsey & Company',
   metaDescription:
-    'Rahul Sharma is a software engineer at QuantumBlack, AI by McKinsey, building MCP servers and integrations that connect AI to real-world data.',
+    'Rahul Sharma is a software engineer at McKinsey & Company, building MCP servers at QuantumBlack, AI by McKinsey, that connect AI to real-world data.',
 
   hero: {
-    eyebrow: 'Software Engineer · QuantumBlack, AI by McKinsey',
+    eyebrow: 'Software Engineer · McKinsey & Company',
     /** Rendered as: before + <gradient>highlight</gradient> + after */
     headline: {
       before: 'Don’t read about my work. ',
@@ -19,8 +19,8 @@ export const portfolioData = {
       after: '',
     },
     lede:
-      'I connect AI models to real data. At QuantumBlack, AI by McKinsey, that means MCP servers that give Claude access to many sources at once. Before that, it meant event-driven backends, CI/CD and payment systems.',
-    availability: 'Currently at QuantumBlack, AI by McKinsey',
+      'I connect AI models to real data. At QuantumBlack, McKinsey’s AI arm, that means MCP servers that give Claude access to many sources at once. Before that, it meant event-driven backends, CI/CD and payment systems.',
+    availability: 'Currently at QuantumBlack, AI by McKinsey · since Aug 2026',
   },
 
   /** Proof points shown under the hero — keep these in sync with the résumé. */
@@ -105,8 +105,8 @@ export const portfolioData = {
     title: 'Where I’ve worked',
     roles: [
       {
-        company: 'QuantumBlack, AI by McKinsey',
-        parent: 'McKinsey & Company',
+        company: 'McKinsey & Company',
+        parent: 'QuantumBlack, AI by McKinsey',
         role: 'Software Engineer I',
         period: 'Aug 2026 — Present',
         current: true,
