@@ -17,7 +17,6 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: {
         ...globals.browser,
-        __BUILD_TIME__: 'readonly',
       },
       parserOptions: {
         ecmaVersion: 'latest',
@@ -35,5 +34,9 @@ export default defineConfig([
         },
       ],
     },
+  },
+  {
+    files: ['api/**/*.js'],
+    languageOptions: { globals: globals.node },
   },
 ])

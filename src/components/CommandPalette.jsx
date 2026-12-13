@@ -8,101 +8,36 @@ function normalize(s) {
 }
 
 /**
- * ⌘K / Ctrl+K command palette: navigate, copy email, links, theme, simple mode.
+ * ⌘K / Ctrl+K command palette: navigate, links, theme. The trigger button is desktop-only (CSS).
  */
 export function CommandPalette({ navSections }) {
-  const { cycleTheme, themeMode, simpleMode, toggleSimpleMode, setThemeMode } = useAppPreferences()
+  const { themeMode, setThemeMode, toggleTheme } = useAppPreferences()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const inputRef = useRef(null)
 
-  const email = D.contact?.email?.trim()
-
   const actions = useMemo(() => {
-    const navActions = navSections.map((s) => ({
-      id: `go-${s.href}`,
-      label: `Go to ${s.label}`,
-      keywords: `${s.label} section navigate ${s.href}`,
-      run: () => {
-        const id = s.href.startsWith('#') ? s.href.slice(1) : s.href
-        window.location.hash = `#${id}`
-        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
-      },
-    }))
-
-    const emailAction = email
-      ? [
-          {
-            id: 'copy-email',
-            label: `Copy email (${email})`,
-            keywords: 'mail clipboard',
-            run: async () => {
-              try {
-                await navigator.clipboard.writeText(email)
-              } catch {
-                /* ignore */
-              }
-            },
-          },
-        ]
-      : []
-
-    const list = [
-      ...navActions,
-      ...emailAction,
-      {
-        id: 'resume',
-        label: 'Open résumé (PDF)',
-        keywords: 'cv pdf resume',
-        run: () => window.open(D.socialLinks.resume, '_blank', 'noopener,noreferrer'),
-      },
-      {
-        id: 'github',
-        label: 'Open GitHub profile',
-        keywords: 'code repo',
-        run: () => window.open(D.socialLinks.github, '_blank', 'noopener,noreferrer'),
-      },
-      {
-        id: 'linkedin',
-        label: 'Open LinkedIn',
-        keywords: 'network',
-        run: () => window.open(D.socialLinks.linkedin, '_blank', 'noopener,noreferrer'),
-      },
-      {
-        id: 'theme',
-        label: `Theme: ${themeMode} (click to cycle)`,
-        keywords: 'dark light appearance color',
-        run: () => cycleTheme(),
-      },
-      {
-        id: 'theme-light',
-        label: 'Set theme: Light',
-        keywords: 'light mode',
-        run: () => setThemeMode('light'),
-      },
-      {
-        id: 'theme-dark',
-        label: 'Set theme: Dark',
-        keywords: 'dark mode',
-        run: () => setThemeMode('dark'),
-      },
+    const openUrl = (url) => () => window.open(url, '_blank', 'noopener,noreferrer')
+    return [
+      ...navSections.map((s) => ({
+        id: `go-${s.href}`,
+        label: `Go to ${s.label}`,
+        keywords: `${s.label} section navigate`,
+        run: () => document.getElementById(s.href.slice(1))?.scrollIntoView({ behavior: 'smooth' }),
+      })),
+      { id: 'resume', label: 'Open résumé (PDF)', keywords: 'cv pdf resume', run: openUrl(D.links.resume) },
+      { id: 'github', label: 'Open GitHub', keywords: 'code repo', run: openUrl(D.links.github) },
+      { id: 'linkedin', label: 'Open LinkedIn', keywords: 'network', run: openUrl(D.links.linkedin) },
+      { id: 'theme', label: 'Toggle light / dark', keywords: 'theme appearance color mode', run: toggleTheme },
       {
         id: 'theme-system',
-        label: 'Set theme: System',
-        keywords: 'system os',
+        label: `Use system theme${themeMode === 'system' ? ' (current)' : ''}`,
+        keywords: 'theme os auto',
         run: () => setThemeMode('system'),
       },
-      {
-        id: 'simple',
-        label: simpleMode ? 'Disable simple mode (3D & heavy motion)' : 'Enable simple mode',
-        keywords: 'accessibility reduce motion performance 3d canvas',
-        run: () => toggleSimpleMode(),
-      },
     ]
-
-    return list
-  }, [navSections, themeMode, simpleMode, email, cycleTheme, setThemeMode, toggleSimpleMode])
+  }, [navSections, themeMode, setThemeMode, toggleTheme])
 
   const filtered = useMemo(() => {
     const q = normalize(query)
@@ -199,19 +134,15 @@ export function CommandPalette({ navSections }) {
 
   const node = (
     <>
-      <button type="button" className="command-palette-trigger" onClick={() => setOpen(true)}>
-        {isApple ? (
-          <>
-            <kbd className="command-palette-trigger__kbd">⌘</kbd>
-            <kbd className="command-palette-trigger__kbd">K</kbd>
-          </>
-        ) : (
-          <>
-            <kbd className="command-palette-trigger__kbd">Ctrl</kbd>
-            <kbd className="command-palette-trigger__kbd">K</kbd>
-          </>
-        )}
-        <span className="command-palette-trigger__label">Commands</span>
+      <button
+        type="button"
+        className="kbd-trigger"
+        onClick={() => setOpen(true)}
+        aria-label="Open command menu"
+        title="Command menu"
+      >
+        <kbd>{isApple ? '⌘' : 'Ctrl'}</kbd>
+        <kbd>K</kbd>
       </button>
 
       {open

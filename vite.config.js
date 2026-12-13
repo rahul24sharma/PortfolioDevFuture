@@ -4,11 +4,8 @@ import react from '@vitejs/plugin-react'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
-  define: {
-    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
-  },
   build: {
-    /** Hero chunk bundles Three + R3F; expected ~900kB minified. */
-    chunkSizeWarningLimit: 1000,
+    /** three.js chunk (~510 kB) is lazy-loaded on desktop only, after idle. */
+    chunkSizeWarningLimit: 600,
   },
 })
